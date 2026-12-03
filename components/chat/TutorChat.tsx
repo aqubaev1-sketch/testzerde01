@@ -13,7 +13,8 @@ interface Message {
   content: string;
 }
 
-const WEBHOOK_URL = 'https://n8n.lessonstudy.asia/webhook/adafaf-ai---chatnscjn-zerde';
+// const WEBHOOK_URL = 'https://n8n.lessonstudy.asia/webhook/adafaf-ai---chatnscjn-zerde';
+const WEBHOOK_URL = 'https://jsodod.app.n8n.cloud/webhook/adafaf-ai---chatnscjn-zerde';
 
 /* =========================================================
    Модели часто пишут формулы как \( ... \) и \[ ... \],
