@@ -385,7 +385,7 @@ export function LandingHero() {
               </button>
             </div>
             <div className="min-h-0 flex-1">
-              <TutorChat />
+              <TutorChat endpoint="/api/chat" />
             </div>
           </div>
         </div>
