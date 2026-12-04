@@ -42,7 +42,7 @@ export default function TestPage() {
       {/* Основной контент */}
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex justify-center">
         <div className="relative w-full max-w-4xl min-w-0 break-words">
-          <Testai />
+          <Testai persistResults={false} />
         </div>
       </div>
 
@@ -119,7 +119,7 @@ export default function TestPage() {
           </header>
 
           <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-slate-50/50 relative overflow-hidden break-words">
-            <TutorChat />
+            <TutorChat endpoint="/api/chat" />
           </div>
         </div>
       </aside>

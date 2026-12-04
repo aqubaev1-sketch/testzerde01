@@ -24,6 +24,7 @@ export const config = {
     // Не даём гостям открыть тест или дашборд без cookie сессии.
     "/dashboard/:path*",
     "/testent/:path*",
+    "/testsss/:path*",
     "/profile/:path*",
     "/admin/:path*",
   ],

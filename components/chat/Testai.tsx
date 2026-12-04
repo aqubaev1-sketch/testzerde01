@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { entQuizTopics } from '@/lib/ent-quiz-topics';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,11 +24,11 @@ interface Question {
 interface QuizData {
   topic: string;
   questions: Question[];
+  sources?: string[];
 }
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-const SUGGESTIONS = ['Қазақ хандығы', 'Физика: Оптика', 'Қазақстан тарихы', 'Алгебра'];
 
 const LOADING_STEPS = [
   'Тақырып талданып жатыр',
@@ -99,8 +100,9 @@ function AnswerSheetLoader({ topic }: { topic: string }) {
   );
 }
 
-export default function AiTutorQuiz() {
+export default function AiTutorQuiz({ persistResults = true }: { persistResults?: boolean }) {
   const [topic, setTopic] = useState('');
+  const topics = [entQuizTopics.history.topics[1], entQuizTopics.reading.topics[0], entQuizTopics.math.topics[0]];
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [quiz, setQuiz] = useState<QuizData | null>(null);
@@ -127,23 +129,16 @@ export default function AiTutorQuiz() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chatInput: `Сгенерируй тест из 10 вопросов по теме: ${t}`,
-          sessionId: `quiz_${Date.now()}`,
-        }),
+        body: JSON.stringify({ topic: t }),
       });
 
-      if (!res.ok) throw new Error(`HTTP қате: ${res.status}`);
-
       const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Тест құрастыру мүмкін болмады.');
+        return;
+      }
 
-      let parsedQuiz: QuizData;
-      if (typeof data === 'string') parsedQuiz = JSON.parse(data);
-      else if (typeof data.output === 'string') parsedQuiz = JSON.parse(data.output);
-      else if (data.output && typeof data.output === 'object') parsedQuiz = data.output;
-      else parsedQuiz = data;
-
-      setQuiz(parsedQuiz);
+      setQuiz(data);
     } catch (err) {
       console.error('Тест генерациялауда қате кетті:', err);
       setError('Тест құрастыру мүмкін болмады. Қайтадан байқап көріңіз.');
@@ -205,7 +200,7 @@ export default function AiTutorQuiz() {
 
   const handleFinish = () => {
     setShowResults(true);
-    saveResults();
+    if (persistResults) void saveResults();
   };
 
   const resetToStart = () => {
@@ -233,6 +228,16 @@ export default function AiTutorQuiz() {
 
   return (
     <div className="w-full min-w-0 max-w-3xl mx-auto p-3 sm:p-4 md:p-6 my-4 sm:my-8 pt-16 font-sans break-words">
+      {!!quiz?.sources?.length && (
+        <p className="mb-4 flex flex-wrap gap-3 text-sm">
+          Дереккөздер:
+          {quiz.sources.map((source, index) => (
+            <a key={source} href={source} target="_blank" rel="noreferrer" className="underline">
+              {index + 1}
+            </a>
+          ))}
+        </p>
+      )}
       <style>{`
         .bubble{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;border:1.5px solid #cbd5e1;background:#fff;font-size:10px;font-weight:600;color:#94a3b8}
         .bubble-fill{animation:bubbleFill 3.2s ease-in-out infinite}
@@ -300,11 +305,14 @@ export default function AiTutorQuiz() {
 
         <input
           id="topic"
+          aria-label="ҰБТ тақырыбы"
           type="text"
           value={topic}
+          disabled={loading}
+          maxLength={200}
           onChange={(e) => setTopic(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") generateQuiz();
+            if (e.key === 'Enter') generateQuiz();
           }}
           placeholder="Мысалы: Қазақ хандығы"
           className="h-[56px] w-full min-w-0 rounded-[15px] border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-medium text-slate-800 outline-none transition-all duration-300 placeholder:text-slate-400 hover:border-indigo-200 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 sm:text-base"
@@ -331,7 +339,7 @@ export default function AiTutorQuiz() {
       </p>
 
       <div className="flex flex-wrap gap-2">
-        {SUGGESTIONS.map((s, i) => {
+        {topics.map((s, i) => {
           const styles = [
             "border-violet-100 bg-violet-50 text-violet-700 hover:border-violet-300 hover:bg-violet-100",
             "border-sky-100 bg-sky-50 text-sky-700 hover:border-sky-300 hover:bg-sky-100",

@@ -83,7 +83,7 @@ const MessageContent = memo(function MessageContent({ text }: { text: string }) 
   );
 });
 
-export default function TutorChat() {
+export default function TutorChat({ endpoint = WEBHOOK_URL }: { endpoint?: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -118,11 +118,12 @@ export default function TutorChat() {
     setLoading(true);
 
     try {
-      const res = await fetch(WEBHOOK_URL, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chatInput: value,
+          ...(endpoint === '/api/chat' ? { mode: 'tutor' } : {}),
           sessionId: sessionId || 'anonymous',
           history: updated,
         }),
