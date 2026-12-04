@@ -87,6 +87,7 @@ export default function TutorChat({ endpoint = WEBHOOK_URL }: { endpoint?: strin
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [sessionId, setSessionId] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -115,6 +116,7 @@ export default function TutorChat({ endpoint = WEBHOOK_URL }: { endpoint?: strin
     const updated = [...messages, userMsg];
     setMessages(updated);
     setInput('');
+    setRequestError('');
     setLoading(true);
 
     try {
@@ -129,30 +131,23 @@ export default function TutorChat({ endpoint = WEBHOOK_URL }: { endpoint?: strin
         }),
       });
 
+      if (!res.ok) throw new Error('Chat request failed');
       const raw = await res.text();
-
-      if (!raw) {
-        setMessages((prev) => [...prev, { role: 'assistant', content: 'Жауап келмеді (webhook бос).' }]);
-        return;
-      }
-
-      let reply = raw;
+      let reply: unknown = raw;
       try {
         const data = JSON.parse(raw);
         reply =
-          data.output ||
-          data.text ||
-          data.message ||
-          (Array.isArray(data) ? data[0]?.output : '') ||
-          raw;
+          typeof data === 'string' ? data :
+            data?.output || data?.text || data?.message ||
+            (Array.isArray(data) ? data[0]?.output : undefined);
       } catch {
         // не JSON — показываем как есть
       }
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: String(reply) }]);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Желі қатесі: ' + msg }]);
+      if (typeof reply !== 'string' || !reply.trim()) throw new Error('Empty chat reply');
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+    } catch {
+      setRequestError('AI жауабын алу мүмкін болмады. Қайта көріңіз.');
     } finally {
       setLoading(false);
     }
@@ -222,6 +217,9 @@ export default function TutorChat({ endpoint = WEBHOOK_URL }: { endpoint?: strin
       </div>
 
       {/* Ввод */}
+      {requestError && (
+        <p role="alert" className="px-3 pt-2 text-sm text-rose-700">{requestError}</p>
+      )}
       <div className="flex gap-2 p-3">
         <input
           value={input}
